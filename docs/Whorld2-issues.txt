@@ -1,5 +1,4 @@
 id	open	close	type	description	rev	user
-117	04/07/25		bug	movie export dialog doesn't restore custom frame size		
 1	02/08/25	02/08/25	done	if fullscreen on single monitor, Alt key exits full screen	2.0.00.001	
 2	02/08/25	02/08/25	done	if fullscreen on single monitor, file open dialog exits full screen causing render window to disappear	2.0.00.001	
 3	02/09/25	02/09/25	done	in Parameters view, tab doesn't continue to next row	2.0.00.001	
@@ -96,7 +95,14 @@ id	open	close	type	description	rev	user
 126	10/09/26	10/10/26	done	saving patch doesn't capture current origin; get fresh origin from render thread	2.0.19.000	
 127	10/09/26	10/10/26	done	opening patch doesn't restore origin	2.0.19.000	
 129	10/01/26	10/24/26	done	add numbers bar	2.0.20.000	
-131	11/07/26	11/07/26	done	opening a patch doesn't set oscillator waveforms or pulse widths	2.0.20.001	
+131	11/07/26	11/07/26	done	opening a patch doesn't set oscillator waveforms or pulse widths	2.0.21.000	
+117	04/07/25	12/27/26	done	movie export dialog doesn't restore custom frame size	2.0.22.000	
+133	12/08/26	12/27/26	done	snapshot and movie exports may have incorrect scaling dependent on the current view size	2.0.22.000	
+134	12/08/26	12/27/26	done	in live bitmap export, line width and ring origin aren't scaled but should be	2.0.22.000	
+135	12/08/26	12/27/26	done	in exported images, letterboxing is potentially incorrect for fit type other than both	2.0.22.000	
+136	12/08/26	12/27/26	done	in live bitmap export, geometry may scale incorrectly at non-unity zoom	2.0.22.000	
+137	12/08/26	12/27/26	done	bitmap export creates PNG from premultiplied alpha, but PNG expects straight alpha	2.0.22.000	
+138	12/08/26	12/27/26	done	OnDraw ring copy should use memmove, not memcpy; luckily non-online memcpy checks for buffer overlap	2.0.22.000	
 14	02/18/25		hold	master dialog should have spin controls		
 15	02/19/25		hold	line joins are angular instead of round as in V1; do round joins impact performance? Make it optional?		
 26	02/25/25		hold	snapshot slideshow (on snapshot submenu)		

@@ -31,6 +31,18 @@
 
 <h2>Whorld application</h2>
 
+<h3>2.0.22 &emsp;<small>12/27/2026</small></h3>
+
+<ol>
+<li>Exported PNGs stored premultiplied colors, which could produce incorrect colors when layered over other images. This is fixed. Select Preserve Transparency in the Export or Movie Export dialog to save 32-bit PNGs with straight alpha. By default, exported PNGs are opaque 24-bit RGB. To export transparent images, the Background Alpha parameter must be less than 1, and Preserve Transparency must be checked.
+<li>The Movie Export dialog didn't restore the custom frame size; fixed.
+<li>Snapshot and movie exports could scale incorrectly depending on the current view size; fixed.
+<li>When exporting from the live view, the line widths and ring origins are now scaled, just as they are when exporting a snapshot.
+<li>Letterboxing could be incorrect when fitting an exported image to width or height; fixed.
+<li>Live bitmap exports could scale the geometry incorrectly when the view was zoomed in or out; fixed.
+<li>Correct an overlapping buffer copy used when drawing filled rings.
+</ol>
+
 <h3>2.0.21 &emsp;<small>11/07/2026</small></h3>
 
 <ol>

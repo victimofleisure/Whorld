@@ -31,6 +31,8 @@
 		21		04apr25	file export must make path before enqueuing command
 		22		24apr25	suppress undo in set draw mode handler
 		23		24oct26	add numbers bar
+		24		26dec26	make movie export's custom frame size persist
+		25		27dec26	add movie export keep alpha flag
 
 */
 
@@ -111,8 +113,14 @@ const LPCTSTR CMainFrame::m_pszMovieFilter = _T("Movie Files (*.whm)|*.whm|All F
 
 static const LPCTSTR RK_MOVIE_EXPORT_DLG = _T("MovieExportDlg");
 static const LPCTSTR RK_MEX_FRAME_SIZE_PRESET = _T("FrameSizePreset");
+static const LPCTSTR RK_MEX_FRAME_WIDTH = _T("FrameWidth");
+static const LPCTSTR RK_MEX_FRAME_HEIGHT = _T("FrameHeight");
 static const LPCTSTR RK_MEX_SCALE_TO_FIT = _T("ScaleToFit");
+static const LPCTSTR RK_MEX_FRAME_SEL_TYPE = _T("FrameSelType");
+static const LPCTSTR RK_MEX_RANGE_START = _T("RangeStart");
+static const LPCTSTR RK_MEX_RANGE_END = _T("RangeEnd");
 static const LPCTSTR RK_MEX_TIME_UNIT = _T("TimeUnit");
+static const LPCTSTR RK_MEX_KEEP_ALPHA = _T("KeepAlpha");
 
 // CMainFrame construction/destruction
 
@@ -960,13 +968,13 @@ LRESULT	CMainFrame::OnBitmapCapture(WPARAM wParam, LPARAM lParam)
 {
 	// Assume this message was posted by the render thread in response to a
 	// capture bitmap command. The message is posted even if capture failed.
-	UNREFERENCED_PARAMETER(wParam);
+	UINT	nFlags = static_cast<UINT>(wParam);
 	CComPtr<ID2D1Bitmap1> pBitmap(reinterpret_cast<ID2D1Bitmap1*>(lParam));
 	if (!m_aOutputPath.IsEmpty()) {	// if output path available
 		CString	sExportPath(m_aOutputPath[0]);	// copy oldest output path
 		m_aOutputPath.RemoveAt(0);	// remove oldest output path from array
 		if (pBitmap != NULL) {	// if capture succeeded
-			CWhorldThread::WriteCapturedBitmap(pBitmap, sExportPath);	// export image
+			CWhorldThread::WriteCapturedBitmap(pBitmap, sExportPath, nFlags);	// export image
 		}
 	}
 	return 0;
@@ -1505,14 +1513,26 @@ void CMainFrame::OnMovieExport()
 	}
 	CMovieExportDlg	dlgMovieExport;
 	dlgMovieExport.m_iFrameSizePreset = theApp.GetProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_FRAME_SIZE_PRESET, 0);
+	dlgMovieExport.m_szFrame.cx = theApp.GetProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_FRAME_WIDTH, 0);
+	dlgMovieExport.m_szFrame.cy = theApp.GetProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_FRAME_HEIGHT, 0);
 	dlgMovieExport.m_iScaleToFit = theApp.GetProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_SCALE_TO_FIT, 0);
+	dlgMovieExport.m_iFrameSelType = theApp.GetProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_FRAME_SEL_TYPE, 0);
+	dlgMovieExport.m_nRangeStart = theApp.GetProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_RANGE_START, 0);
+	dlgMovieExport.m_nRangeEnd = theApp.GetProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_RANGE_END, 0);
 	dlgMovieExport.m_iTimeUnit = theApp.GetProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_TIME_UNIT, 0);
+	dlgMovieExport.m_bKeepAlpha = theApp.GetProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_KEEP_ALPHA, 0);
 	if (dlgMovieExport.DoModal() != IDOK) {
 		return;	// user canceled
 	}
 	theApp.WriteProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_FRAME_SIZE_PRESET, dlgMovieExport.m_iFrameSizePreset);
+	theApp.WriteProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_FRAME_WIDTH, dlgMovieExport.m_szFrame.cx);
+	theApp.WriteProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_FRAME_HEIGHT, dlgMovieExport.m_szFrame.cy);
 	theApp.WriteProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_SCALE_TO_FIT, dlgMovieExport.m_iScaleToFit);
+	theApp.WriteProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_FRAME_SEL_TYPE, dlgMovieExport.m_iFrameSelType);
+	theApp.WriteProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_RANGE_START, dlgMovieExport.m_nRangeStart);
+	theApp.WriteProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_RANGE_END, dlgMovieExport.m_nRangeEnd);
 	theApp.WriteProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_TIME_UNIT, dlgMovieExport.m_iTimeUnit);
+	theApp.WriteProfileInt(RK_MOVIE_EXPORT_DLG, RK_MEX_KEEP_ALPHA, dlgMovieExport.m_bKeepAlpha);
 	// options successfully obtained
 	theApp.m_options.m_Export_sImageFolder = sExportFolder;	// update options
 	// check for pre-existing image sequence in export folder

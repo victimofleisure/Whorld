@@ -23,6 +23,7 @@
 		13		10oct26	add set origin case to OnMainPropChange
 		14		24oct26	add get patch and get status
 		15		07nov26	OnSetPatch must set oscillator waveforms and pulse widths
+		16		27dec26	pass image export flags to WriteCapturedBitmap
 
 */
 
@@ -618,7 +619,7 @@ void CWhorldThread::OnCaptureBitmap(UINT nFlags, SIZE szImage)
 	ID2D1Bitmap1*	pBitmap;
 	CWhorldDraw::CaptureBitmap(nFlags, CD2DSizeU(szImage), &pBitmap);
 	LPARAM	lParam = reinterpret_cast<LPARAM>(pBitmap);	
-	PostMsgToMainWnd(UWM_BITMAP_CAPTURE, 0, lParam);	// post pointer to main window
+	PostMsgToMainWnd(UWM_BITMAP_CAPTURE, nFlags, lParam);	// post pointer to main window
 }
 
 void CWhorldThread::OnCaptureSnapshot() const
@@ -736,7 +737,7 @@ void CWhorldThread::OnMovieExport(const CMovieExportParams* pParams, LONG nTaskI
 		}
 		CComPtr<ID2D1Bitmap1> pBitmap;
 		CWhorldDraw::CaptureBitmap(pMEP->m_nExportFlags, pMEP->m_szFrame, &pBitmap);
-		WriteCapturedBitmap(pBitmap, MakeImageSequenceFileName(sFolderPath, iFrame));
+		WriteCapturedBitmap(pBitmap, MakeImageSequenceFileName(sFolderPath, iFrame), pMEP->m_nExportFlags);
 		m_nTaskItemsDone = iFrame;
 	}
 	PostMsgToMainWnd(UWM_RENDER_TASK_DONE, nTaskID);	// notify main thread

@@ -9,6 +9,9 @@
 		rev		date	comments
         00      03sep05	initial version
         01      15mar25	refactor
+		02		26dec26	init must preserve custom frame size
+		03		26dec26	fix incorrect control ID in OnClickedFrameSelType
+		04		27dec26	add preserve transparency checkbox
 
         movie export options dialog
  
@@ -44,11 +47,13 @@ CMovieExportDlg::CMovieExportDlg(CWnd* pParent /*=NULL*/)
 
 UINT CMovieExportDlg::GetExportFlags() const
 {
-	return COptions::GetExportFlags(m_iFrameSizePreset == FSP_VIEW, m_iScaleToFit);
+	return COptions::GetExportFlags(m_iFrameSizePreset == FSP_VIEW, m_iScaleToFit, m_bKeepAlpha != 0);
 }
 
 void CMovieExportDlg::UpdateFrameSize(int iFrameSizePreset)
 {
+	if (iFrameSizePreset == FSP_CUSTOM)	// if custom frame size
+		return;	// don't touch frame size
 	D2D1_SIZE_F	szTarget;
 	if (iFrameSizePreset == FSP_MOVIE) {	// if getting frame size from movie
 		szTarget = theApp.m_thrRender.GetMovieFrameSize();
@@ -173,7 +178,9 @@ void CMovieExportDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_MEX_FRAME_SIZE_COMBO, m_comboFrameSize);
 	DDX_Control(pDX, IDC_MEX_SCALE_TO_FIT_COMBO, m_comboScaleToFit);
 	DDX_Text(pDX, IDC_MEX_FRAME_WIDTH_EDIT, m_szFrame.cx);
+	DDV_MinMaxInt(pDX, m_szFrame.cx, 1, SHORT_MAX);
 	DDX_Text(pDX, IDC_MEX_FRAME_HEIGHT_EDIT, m_szFrame.cy);
+	DDV_MinMaxInt(pDX, m_szFrame.cy, 1, SHORT_MAX);
 	DDX_Radio(pDX, IDC_MEX_FRAME_SEL_TYPE_1, m_iFrameSelType);
 	if (!pDX->m_bSaveAndValidate) {	// if initializing controls from data
 		// order matters: initialize time unit BEFORE initializing times
@@ -192,6 +199,7 @@ void CMovieExportDlg::DoDataExchange(CDataExchange* pDX)
 		}
 	}
 	DDX_Text(pDX, IDC_MEX_FRAME_RATE_EDIT, m_fFrameRate);
+	DDX_Check(pDX, IDC_MEX_KEEP_ALPHA_CHECK, m_bKeepAlpha);
 }
 
 BEGIN_MESSAGE_MAP(CMovieExportDlg, CDialog)
@@ -221,10 +229,16 @@ BOOL CMovieExportDlg::OnInitDialog()
 	m_fFrameRate = theApp.m_thrRender.GetMovieFrameRate();
 	ASSERT(m_nFrameCount > 0);
 	ASSERT(m_fFrameRate > 0);
-	UpdateFrameSize(m_iFrameSizePreset);
-	// Initialize the frame range regardless of the current frame selection type,
-	// because the frame range isn't an input to this dialog, it's output only.
-	UpdateFrameSelection(FST_ALL);
+	// if custom frame size, m_szFrame contains desired size
+	UpdateFrameSize(m_iFrameSizePreset);	// set frame size
+	// if frame selection type is range and specified range is valid
+	if (m_iFrameSelType == FST_RANGE && m_nRangeStart >= 0 
+		&& m_nRangeEnd >= m_nRangeStart && m_nRangeEnd < m_nFrameCount) {
+		UpdateDuration();
+	} else {	// frame selection type is all, or invalid range specified
+		m_iFrameSelType = FST_ALL;	// force frame selection type to all
+		UpdateFrameSelection(FST_ALL);	// set frame selection members
+	}
 
 	CDialog::OnInitDialog();
 
@@ -295,7 +309,7 @@ void CMovieExportDlg::OnSelchangeFrameSize()
 void CMovieExportDlg::OnClickedFrameSelType(UINT nID)
 {
 	UNREFERENCED_PARAMETER(nID);
-	int	iFrameSelType = IsDlgButtonChecked(IDC_MEX_FRAME_SEL_TYPE_1);
+	int	iFrameSelType = IsDlgButtonChecked(IDC_MEX_FRAME_SEL_TYPE_2);
 	if (iFrameSelType == FST_ALL) {	// if frame selection type is ALL
 		UpdateData(true);	// retrieve data from controls
 		UpdateFrameSelection(iFrameSelType);	// set frame range

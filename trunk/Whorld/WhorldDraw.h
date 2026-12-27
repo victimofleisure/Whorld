@@ -19,6 +19,9 @@
 		09		15mar25	move queue-related methods to separate class
 		10      11apr25	add antialiasing accessor
 		11      08oct26	add quad mirroring
+		12		26dec26	add image export flags member
+		13		26dec26	pass fit scale to DrawLetterbox
+		14		27dec26	pass image export flags to WriteCapturedBitmap
 
 */
 
@@ -37,7 +40,7 @@ public:
 	CWhorldDraw();
 
 // Operations
-	static bool	WriteCapturedBitmap(ID2D1Bitmap1* pBitmap, LPCTSTR pszImagePath);
+	static bool	WriteCapturedBitmap(ID2D1Bitmap1* pBitmap, LPCTSTR pszImagePath, UINT nFlags);
 
 protected:
 // Constants
@@ -88,6 +91,7 @@ protected:
 	CAutoPtr<const CSnapshot>	m_pPrevSnapshot;	// render state before snapshot mode
 	DRAW_STATE	m_dsSnapshot;	// snapshot draw state
 	CSnapMovie	m_movie;	// snapshot movie for recording and playback
+	UINT	m_nImgExportFlags;	// see image export flags enum in base class
 	bool	m_bIsMoviePaused;	// true if movie playback is paused
 	bool	m_bMovieSingleStep;	// true to single-step movie while it's paused
 	D2D_SIZE_U	m_szMirFrame;	// mirroring frame size in pixels
@@ -135,7 +139,7 @@ protected:
 	void	GetSnapshotDrawState(int nRings, DRAW_STATE& drawState) const;
 	int		SetSnapshotDrawState(const DRAW_STATE& drawState);
 	void	DumpSnapshot() const;
-	void	DrawSnapshotLetterbox();
+	void	DrawLetterbox(double fFitScale);
 	bool	SetFrameRate(DWORD nFrameRate);
 	bool	ReadMovieFrame();
 	void	OnMovieError();

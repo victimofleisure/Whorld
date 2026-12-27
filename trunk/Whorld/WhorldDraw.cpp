@@ -26,6 +26,9 @@
 		16      11apr25	add antialiasing main property
 		17      08oct26	add quad mirroring
 		18		07nov26	set oscillator frequencies in SetFrameRate, not TimerHook
+		19		26dec26	fix export scaling bugs; centralize fit scaling
+		20		27dec26	fix image export to output straight alpha or 24-bit RGB
+		21		27dec26	in OnDraw ring copy, replace memcpy with memmove
 
 */
 
@@ -83,6 +86,7 @@ CWhorldDraw::CWhorldDraw()
 	m_fZoomTarget = 1;
 	m_nFrameRate = DEFAULT_FRAME_RATE;
 	ZeroMemory(&m_dsSnapshot, sizeof(m_dsSnapshot));
+	m_nImgExportFlags = EF_SCALE_FIT_BOTH;
 	m_bIsMoviePaused = false;
 	m_bMovieSingleStep = false;
 }
@@ -659,10 +663,22 @@ bool CWhorldDraw::OnDraw()
 	bool	bPrevCurved = false;	// true if previous ring is curved, else it's straight
 	double	fZoom = m_fZoom;
 	double	fSnapshotScale = 0;		// prevents uninitialized variable compiler warning
+	double	fFitScale = 1;
 	if (m_bSnapshotMode) {	// if we're displaying a snapshot
-		double	fSnapshotHorzScale = FTOD(m_szTarget.width) / m_dsSnapshot.szTarget.width;
-		double	fSnapshotVertScale = FTOD(m_szTarget.height) / m_dsSnapshot.szTarget.height;
-		fZoom *= min(fSnapshotHorzScale, fSnapshotVertScale);
+		double	fHorzScale = FTOD(m_szTarget.width) / m_dsSnapshot.szTarget.width;
+		double	fVertScale = FTOD(m_szTarget.height) / m_dsSnapshot.szTarget.height;
+		switch (m_nImgExportFlags & EF_SCALE_FIT_BOTH) {	// inspect fit bits only
+		case EF_SCALE_FIT_WIDTH:
+			fFitScale = fHorzScale;	// fit width only
+			break;
+		case EF_SCALE_FIT_HEIGHT:
+			fFitScale = fVertScale;	// fit height only
+			break;
+		case EF_SCALE_FIT_BOTH:
+			fFitScale = min(fHorzScale, fVertScale);	// fit both
+			break;
+		}
+		fZoom *= fFitScale;
 		fSnapshotScale = fZoom;
 		fZoom *= m_dsSnapshot.fZoom;
 	}
@@ -704,7 +720,8 @@ bool CWhorldDraw::OnDraw()
 			nPoints = nVertices + 1;	// one extra for end point, same as start point
 		}
 		if (ring.nDrawMode & DM_FILL) {	// if ring is filled
-			memcpy(m_aPt + nPoints, m_aPt, nPrevPoints * sizeof(D2D_POINT_2F));
+			// note that source and destination buffers may overlap
+			memmove(m_aPt + nPoints, m_aPt, nPrevPoints * sizeof(D2D_POINT_2F));
 		}
 		if (bCurved) {	// if ring is curved
 			double	fCurveLenCCW[2];
@@ -802,7 +819,9 @@ bool CWhorldDraw::OnDraw()
 	} else {	// paused
 		// if we're displaying a snapshot and it should be letterboxed
 		if (m_bSnapshotMode && theApp.m_options.m_Snapshot_bLetterbox) {
-			DrawSnapshotLetterbox();	// sets background brush color
+			if (m_nImgExportFlags & EF_SCALE_FIT_BOTH) {	// if fitting
+				DrawLetterbox(fFitScale);	// sets background brush color
+			}
 		}
 		// if we're playing a movie and frame numbers are desired
 		if (m_movie.IsReading() && SHOW_MOVIE_FRAME_NUMBERS) {
@@ -814,23 +833,22 @@ bool CWhorldDraw::OnDraw()
 	return true;
 }
 
-void CWhorldDraw::DrawSnapshotLetterbox()
+void CWhorldDraw::DrawLetterbox(double fFitScale)
 {
 	const float fMinBarEpsilon = 0.5;	// half a device-independent pixel
+	float	fBarWidth = DTOF((m_szTarget.width - (m_dsSnapshot.szTarget.width * fFitScale)) / 2);
+	float	fBarHeight = DTOF((m_szTarget.height - (m_dsSnapshot.szTarget.height * fFitScale)) / 2);
 	m_pBkgndBrush->SetColor(D2D1::ColorF(0));	// set background color to black
-	double	fSnapshotHorzScale = FTOD(m_szTarget.width) / m_dsSnapshot.szTarget.width;
-	double	fSnapshotVertScale = FTOD(m_szTarget.height) / m_dsSnapshot.szTarget.height;
-	if (fSnapshotHorzScale > fSnapshotVertScale) {	// if target is too wide for snapshot
+	if (fBarWidth >= fMinBarEpsilon) {	// if target is too wide for snapshot
 		// draw vertical bars left and right of snapshot
-		float	fBarWidth = DTOF((m_szTarget.width - (m_dsSnapshot.szTarget.width * fSnapshotVertScale)) / 2);
 		if (fBarWidth < fMinBarEpsilon)	// if width is less than epsilon
 			return;	// don't draw infinitesimal bars
 		m_pD2DDeviceContext->FillRectangle(CD2DRectF(0, 0, fBarWidth, m_szTarget.height), m_pBkgndBrush);
 		m_pD2DDeviceContext->FillRectangle(
 			CD2DRectF(m_szTarget.width - fBarWidth, 0, m_szTarget.width, m_szTarget.height), m_pBkgndBrush);
-	} else {	// if target is too narrow for snapshot
+	}
+	if (fBarHeight >= fMinBarEpsilon) {	// target is too narrow for snapshot
 		// draw horizontal bars above and below snapshot
-		float	fBarHeight = DTOF((m_szTarget.height - (m_dsSnapshot.szTarget.height * fSnapshotHorzScale)) / 2);
 		if (fBarHeight < fMinBarEpsilon)	// if height is less than epsilon
 			return;	// don't draw infinitesimal bars
 		m_pD2DDeviceContext->FillRectangle(CD2DRectF(0, 0, m_szTarget.width, fBarHeight), m_pBkgndBrush);
@@ -862,27 +880,16 @@ bool CWhorldDraw::CaptureBitmap(UINT nFlags, CD2DSizeU szImage, ID2D1Bitmap1** p
 	m_pD2DDeviceContext->SetTarget(pCaptureBitmap);	// make capture bitmap the render target
 	m_pD2DDeviceContext->BeginDraw();	// start drawing
 	{
-		CSaveObj<bool>	savePaused(m_bIsPaused, true);	// save and set pause state
-		CSaveObj<double>	saveZoom(m_fZoom);	// save zoom
-		CSaveObj<CD2DSizeF>	saveTargetSize(m_szTarget);	// save target size
-		UINT	nScaleType = nFlags & EF_SCALE_FIT_BOTH;
-		if (nScaleType) {	// if scaling
-			double	fHorzScale = FTOD(szImage.width) / max(m_szTarget.width, 1);
-			double	fVertScale = FTOD(szImage.height) / max(m_szTarget.height, 1);
-			double	fScale;
-			switch (nScaleType) {
-			case EF_SCALE_FIT_WIDTH:
-				fScale = fHorzScale;	// fit width only
-				break;
-			case EF_SCALE_FIT_HEIGHT:
-				fScale = fVertScale;	// fit height only
-				break;
-			default:	// fit both width and height
-				fScale = min(fHorzScale, fVertScale);
-			}
-			m_fZoom *= fScale;	// apply scale to zoom
+		if (!m_bSnapshotMode) {	// if not displaying a snapshot, emulate it
+			m_dsSnapshot.szTarget = m_szTarget;	// scale from render target size to bitmap size
+			m_dsSnapshot.fZoom = m_fZoom;	// copy current zoom to snapshot zoom
+			m_dsSnapshot.nFlags = 0;	// avoid legacy snapshot behavior
 		}
-		m_szTarget = CD2DSizeF(szImage);	// set target size to image size
+		CSaveObj<bool>	savePaused(m_bIsPaused, true);	// save and set pause state
+		CSaveObj<bool>	saveSnapshot(m_bSnapshotMode, true);	// save and set snapshot mode
+		CSaveObj<D2D1_SIZE_F>	saveTargetSize(m_szTarget, CD2DSizeF(szImage));	// save and set target size
+		CSaveObj<UINT>	saveImgExportFlags(m_nImgExportFlags, nFlags);	// save and set image export flags
+		CSaveObj<double>	saveZoom(m_fZoom, 1);	// save and set zoom to unity
 		OnDraw();	// draw as usual; geometry is frozen because we're paused
 		// state is restored automatically when CSaveObj instances goes out of scope
 	}
@@ -908,7 +915,7 @@ bool CWhorldDraw::CaptureBitmap(UINT nFlags, CD2DSizeU szImage, ID2D1Bitmap1** p
 	return true;
 }
 
-bool CWhorldDraw::WriteCapturedBitmap(ID2D1Bitmap1* pBitmap, LPCTSTR pszImagePath)
+bool CWhorldDraw::WriteCapturedBitmap(ID2D1Bitmap1* pBitmap, LPCTSTR pszImagePath, UINT nFlags)
 {
 	// This method finishes capturing a bitmap and writes the image to a file.
 	// It's called by the main thread in response to the message posted above.
@@ -918,17 +925,31 @@ bool CWhorldDraw::WriteCapturedBitmap(ID2D1Bitmap1* pBitmap, LPCTSTR pszImagePat
 	ASSERT(pBitmap != NULL);	// bitmap pointer can't be null
 	ASSERT(pszImagePath != NULL);	// image path can't be null either
 	//
-	// 1) Map the bitmap into CPU memory.
+	// 1) Map the bitmap into CPU memory and copy to a new bitmap.
+	// Direct2D uses premultiplied alpha, but PNG requires straight alpha.
 	//
-	D2D1_MAPPED_RECT mapped = {};
-	CHECK(pBitmap->Map(D2D1_MAP_OPTIONS_READ, &mapped));	// map bitmap into CPU memory
-	//
-	// 2) Encode the bitmap to PNG with WIC.
-	//
+	WICPixelFormatGUID srcFormat, dstFormat;
+	if (nFlags & EF_KEEP_ALPHA) {	// if keeping alpha
+		srcFormat = GUID_WICPixelFormat32bppPBGRA;	// premultiplied alpha
+	    dstFormat = GUID_WICPixelFormat32bppBGRA;	// straight alpha
+	} else {	// discarding alpha
+		srcFormat = GUID_WICPixelFormat32bppBGR;	// ignore alpha channel
+	    dstFormat = GUID_WICPixelFormat24bppBGR;	// no alpha; 24-bit RGB
+	}
 	CD2DSizeU	sz(pBitmap->GetPixelSize());	// get bitmap size in device-dependent pixels
 	CComPtr<IWICImagingFactory> pWICFactory;
 	CHECK(CoCreateInstance(CLSID_WICImagingFactory, NULL,	// create WIC factory
 		CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&pWICFactory)));
+	D2D1_MAPPED_RECT mapped = {};
+	CHECK(pBitmap->Map(D2D1_MAP_OPTIONS_READ, &mapped));
+	CComPtr<IWICBitmap> pSource;
+	HRESULT	hrCreate = pWICFactory->CreateBitmapFromMemory(sz.width, sz.height, 
+		srcFormat, mapped.pitch, mapped.pitch * sz.height, mapped.bits, &pSource);
+	CHECK(pBitmap->Unmap());
+	CHECK(hrCreate);	// avoids leaving pBitmap mapped if pSource creation fails
+	//
+	// 2) Convert the bitmap to the desired format and encode it to PNG with WIC.
+	//
 	CComPtr<IWICBitmapEncoder> pEncoder;
 	CHECK(pWICFactory->CreateEncoder(GUID_ContainerFormatPng, NULL, &pEncoder));	// create encoder
 	CComPtr<IWICStream> pStream;
@@ -939,14 +960,15 @@ bool CWhorldDraw::WriteCapturedBitmap(ID2D1Bitmap1* pBitmap, LPCTSTR pszImagePat
 	CHECK(pEncoder->CreateNewFrame(&pFrame, NULL));	// create WIC frame
 	CHECK(pFrame->Initialize(NULL));	// initialize frame encoder
 	CHECK(pFrame->SetSize(sz.width, sz.height));	// set desired image dimensions
-	WICPixelFormatGUID formatGUID = GUID_WICPixelFormat32bppBGRA;	// pixel format GUID
-	CHECK(pFrame->SetPixelFormat(&formatGUID));	// set desired pixel format
-	UINT cbStride = mapped.pitch;	// size of bitmap scanline in bytes
-	UINT cbBufferSize = cbStride * sz.height;	// buffer size is pitch times height
-	pFrame->WritePixels(sz.height, cbStride, cbBufferSize, mapped.bits);	// encode frame scanlines
+	WICPixelFormatGUID formatGUID = dstFormat;
+	CComPtr<IWICBitmapSource> pConverted;	// receives the converted bitmap
+	CHECK(WICConvertBitmapSource(dstFormat, pSource, &pConverted));	// convert the bitmap
+	CHECK(pFrame->SetPixelFormat(&formatGUID));	// set the frame to the desired format
+	// SetPixelFormat can succeed but return a different format, so check for that
+	CHECK(IsEqualGUID(formatGUID, dstFormat) ? S_OK : WINCODEC_ERR_UNSUPPORTEDPIXELFORMAT);
+	CHECK(pFrame->WriteSource(pConverted, NULL));	// write the converted image
 	CHECK(pFrame->Commit());	// commit frame to image
 	CHECK(pEncoder->Commit());	// commit all image changes and close stream
-	CHECK(pBitmap->Unmap());	// unmap bitmap from memory
 	return true;
 }
 

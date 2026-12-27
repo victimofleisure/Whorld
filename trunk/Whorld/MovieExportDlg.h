@@ -9,6 +9,7 @@
 		rev		date	comments
         00      03sep05	initial version
         01      15mar25	refactor
+		02		27dec26	add preserve transparency checkbox
 
         movie export options dialog
  
@@ -66,6 +67,7 @@ public:
 	int		m_nDuration;		// number of frames in range: last - first + 1
 	int		m_iTimeUnit;		// time unit; see enum above
 	float	m_fFrameRate;		// frame rate in frames per second
+	BOOL	m_bKeepAlpha;		// preserve transparency in exported images
 
 // Overrides
 	protected:

@@ -14,6 +14,7 @@
 		04      09mar25	add export scale to fit
 		05      11mar25	add legacy snapshot sizes
 		06      12mar25	add wheel sensitivity
+		07		27dec26	add export keep alpha
 
 */
 
@@ -39,6 +40,7 @@ PROPDEF(	Export,		NONE,		VAR,		UINT,		nImageHeight,		1080,		1,			UINT_MAX,	NULL,
 PROPDEF(	Export,		NONE,		VAR,		bool,		bUseViewSize,		1,			0,			0,			NULL,		0)
 PROPDEF(	Export,		NONE,		ENUM,		UINT,		nScaleToFit,		0,			0,			0,			m_oiScaleToFit,	SCALE_TO_FIT_TYPES)
 PROPDEF(	Export,		NONE,		VAR,		bool,		bPromptUser,		1,			0,			0,			NULL,		0)
+PROPDEF(	Export,		NONE,		VAR,		bool,		bKeepAlpha,			0,			0,			0,			NULL,		0)
 PROPDEF(	Snapshot,	NONE,		VAR,		bool,		bLetterbox,			1,			0,			0,			NULL,		0)
 PROPDEF(	Snapshot,	NONE,		ENUM,		int,		iLegacySize,		1,			0,			0,			m_oiLegacySize,	LEGACY_SIZES)
 PROPDEF(	General,	NONE,		VAR,		int,		nMRUItems,			4,			0,			16,			NULL,		0)

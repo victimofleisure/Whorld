@@ -13,7 +13,9 @@
 		03		26feb25	add MIDI input
         04      09mar25	add export scale to fit
 		05      11mar25	add legacy snapshot sizes
-		
+		06		26dec26	if using view size, fit flags must be zero
+		07		27dec26	add keep alpha image export flag
+	
 */
 
 #include "stdafx.h"
@@ -164,23 +166,27 @@ void COptions::WriteProperties() const
 	#include "OptionsDef.h"	// generate code to read properties
 }
 
-UINT COptions::GetExportFlags(bool bUseViewSize, int nScaleToFit)
+UINT COptions::GetExportFlags(bool bUseViewSize, int nScaleToFit, bool bKeepAlpha)
 {
 	UINT	nFlags = 0;
-	if (bUseViewSize) {
-		nFlags |= CWhorldBase::EF_USE_VIEW_SIZE;
+	if (bUseViewSize) {	// if using view size
+		nFlags = CWhorldBase::EF_USE_VIEW_SIZE;	// fit flags are zero
+	} else {	// not using view size
+		// default is fit none
+		switch (nScaleToFit) {
+		case SCALE_TO_FIT_Width:
+			nFlags = CWhorldBase::EF_SCALE_FIT_WIDTH;	// fit width
+			break;
+		case SCALE_TO_FIT_Height:
+			nFlags = CWhorldBase::EF_SCALE_FIT_HEIGHT;	// fit height
+			break;
+		case SCALE_TO_FIT_Both:
+			nFlags = CWhorldBase::EF_SCALE_FIT_BOTH;	// fit both
+			break;
+		}	
 	}
-	switch (nScaleToFit) {
-	case SCALE_TO_FIT_Width:
-		nFlags |= CWhorldBase::EF_SCALE_FIT_WIDTH;
-		break;
-	case SCALE_TO_FIT_Height:
-		nFlags |= CWhorldBase::EF_SCALE_FIT_HEIGHT;
-		break;
-	case SCALE_TO_FIT_Both:
-		nFlags |= CWhorldBase::EF_SCALE_FIT_BOTH;
-		break;
-	}
+	if (bKeepAlpha)	// if preserving transparency
+		nFlags |= CWhorldBase::EF_KEEP_ALPHA;	// keep alpha
 	return nFlags;
 }
 

@@ -10,6 +10,7 @@
         00      28jun05	initial version
         01      21feb25	refactor
         02      09mar25	add export scale to fit
+		03		27dec26	add preserve transparency checkbox
 
         export options dialog
  
@@ -44,6 +45,7 @@ protected:
 	int		m_nWidth;
 	int		m_nHeight;
 	CComboBox m_comboScaleToFit;
+	BOOL	m_bKeepAlpha;
 
 // Overrides
 	virtual BOOL OnInitDialog();

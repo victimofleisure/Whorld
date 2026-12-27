@@ -11,6 +11,8 @@
         01      21feb25	refactor
         02      09mar25	add export scale to fit
 		03		12mar25	display view size when use view size is checked
+		04		26dec26	validate frame width and height
+		05		27dec26	add preserve transparency checkbox
 
         export options dialog
  
@@ -34,6 +36,7 @@ CExportDlg::CExportDlg(CWnd* pParent /*=NULL*/)
 	m_bUseViewSize = theApp.m_options.m_Export_bUseViewSize;
 	m_nWidth = theApp.m_options.m_Export_nImageWidth;
 	m_nHeight = theApp.m_options.m_Export_nImageHeight;
+	m_bKeepAlpha = theApp.m_options.m_Export_bKeepAlpha;
 }
 
 void CExportDlg::DoDataExchange(CDataExchange* pDX)
@@ -41,8 +44,11 @@ void CExportDlg::DoDataExchange(CDataExchange* pDX)
 	CDialog::DoDataExchange(pDX);
 	DDX_Check(pDX, IDC_EXPORT_USE_VIEW_SIZE_CHECK, m_bUseViewSize);
 	DDX_Text(pDX, IDC_EXPORT_WIDTH_EDIT, m_nWidth);
+	DDV_MinMaxInt(pDX, m_nWidth, 1, SHORT_MAX);
 	DDX_Text(pDX, IDC_EXPORT_HEIGHT_EDIT, m_nHeight);
+	DDV_MinMaxInt(pDX, m_nHeight, 1, SHORT_MAX);
 	DDX_Control(pDX, IDC_EXPORT_SCALE_TO_FIT_COMBO, m_comboScaleToFit);
+	DDX_Check(pDX, IDC_EXPORT_KEEP_ALPHA_CHECK, m_bKeepAlpha);
 }
 
 BEGIN_MESSAGE_MAP(CExportDlg, CDialog)
@@ -76,6 +82,7 @@ void CExportDlg::OnOK()
 	theApp.m_options.m_Export_nImageWidth = m_nWidth;
 	theApp.m_options.m_Export_nImageHeight = m_nHeight;
 	theApp.m_options.m_Export_nScaleToFit = max(m_comboScaleToFit.GetCurSel(), 0);
+	theApp.m_options.m_Export_bKeepAlpha = 	m_bKeepAlpha != 0;
 }
 
 LRESULT CExportDlg::OnKickIdle(WPARAM, LPARAM)

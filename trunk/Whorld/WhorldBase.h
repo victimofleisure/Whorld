@@ -11,6 +11,7 @@
 		01		02mar25	implement global parameters
         02      09mar25	add export scale to fit
 		03		24oct26	add status class
+		04		27dec26	add keep alpha image export flag
 
 */
 
@@ -157,6 +158,7 @@ public:
 		EF_SCALE_FIT_WIDTH	= 0x02,	// scale image to fit view width
 		EF_SCALE_FIT_HEIGHT	= 0x04,	// scale image to fit view height
 		EF_SCALE_FIT_BOTH	= EF_SCALE_FIT_WIDTH | EF_SCALE_FIT_HEIGHT,
+		EF_KEEP_ALPHA		= 0x08,	// image preserves transparency
 	};
 	enum {	// Whorld-specific render commands
 		RC_START = BASE_RENDER_COMMANDS - 1,	// offset from base render commands

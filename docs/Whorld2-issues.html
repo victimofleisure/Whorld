@@ -1,29 +1,4 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
-<?xml version="1.0" encoding="UTF-8"?>
-<html xmlns="http://www.w3.org/1999/xhtml">
-<head>
-<title>Whorld2 Issues</title>
-<meta content="text/html; charset=windows-1252" http-equiv=Content-Type>
-<link href="./style.css" rel=stylesheet title=default type=text/css>
-</head>
-<body>
-<div class=menu>
-<a href="./index.html"><img src="./images/whorld-icon-32x32.gif" width="32" height="32" alt="icon"></a>
-<div class=title>Whorld</div><p>
-<div class=menuitem0 title="Overview"><a href="./index.html">Home</a></div>
-<div class=menuitem0 title="Movies"><a href="./movies.html">Movies</a></div>
-<div class=menuitem0 title="Gallery"><a href="./gallery/trail.html">Gallery</a></div>
-<div class=menuitem0 title="Screenshots"><a href="./screenshots.html">Screenshots</a></div>
-<div class=menuitem0 title="Features"><a href="./features.html">Features</a></div>
-<div class=menuitem0 title="Download"><a href="./download.html">Download</a></div>
-<div class=menuitem0 title="Documentation"><a href="./helpframe.html">Documentation</a></div>
-<div class=menuitem0 title="Development"><a href="./development.html">Development</a></div>
-<div class=menuitem0 title="Forums"><a href="./forums.html">Forums</a></div>
-<div class=menuitem0 title="Links"><a href="./links.html">Links</a></div>
-<div class=menuitem0 title="Contact"><a href="./contact.html">Contact</a></div><br>
-</div>
-<div id=body>
-<!--  content goes HERE  -->
+<HEAD><TITLE>Whorld2 Issues</TITLE><HEAD><BODY>
 <TABLE BORDER=1 CELLPADDING=2 CELLSPACING=0>
 <TR VALIGN=TOP>
 <TH>id</TH>
@@ -33,15 +8,6 @@
 <TD>description</TD>
 <TD>rev</TD>
 <TD>user</TD>
-</TR>
-<TR VALIGN=TOP>
-<TH>117</TH>
-<TD>04/07/25</TD>
-<TD>&nbsp;</TD>
-<TD>bug</TD>
-<TD>movie export dialog doesn't restore custom frame size</TD>
-<TD>&nbsp;</TD>
-<TD>&nbsp;</TD>
 </TR>
 <TR VALIGN=TOP>
 <TH>1</TH>
@@ -913,7 +879,70 @@
 <TD>11/07/26</TD>
 <TD>done</TD>
 <TD>opening a patch doesn't set oscillator waveforms or pulse widths</TD>
-<TD>2.0.20.001</TD>
+<TD>2.0.21.000</TD>
+<TD>&nbsp;</TD>
+</TR>
+<TR VALIGN=TOP>
+<TH>117</TH>
+<TD>04/07/25</TD>
+<TD>12/27/26</TD>
+<TD>done</TD>
+<TD>movie export dialog doesn't restore custom frame size</TD>
+<TD>2.0.22.000</TD>
+<TD>&nbsp;</TD>
+</TR>
+<TR VALIGN=TOP>
+<TH>133</TH>
+<TD>12/08/26</TD>
+<TD>12/27/26</TD>
+<TD>done</TD>
+<TD>snapshot and movie exports may have incorrect scaling dependent on the current view size</TD>
+<TD>2.0.22.000</TD>
+<TD>&nbsp;</TD>
+</TR>
+<TR VALIGN=TOP>
+<TH>134</TH>
+<TD>12/08/26</TD>
+<TD>12/27/26</TD>
+<TD>done</TD>
+<TD>in live bitmap export, line width and ring origin aren't scaled but should be</TD>
+<TD>2.0.22.000</TD>
+<TD>&nbsp;</TD>
+</TR>
+<TR VALIGN=TOP>
+<TH>135</TH>
+<TD>12/08/26</TD>
+<TD>12/27/26</TD>
+<TD>done</TD>
+<TD>in exported images, letterboxing is potentially incorrect for fit type other than both</TD>
+<TD>2.0.22.000</TD>
+<TD>&nbsp;</TD>
+</TR>
+<TR VALIGN=TOP>
+<TH>136</TH>
+<TD>12/08/26</TD>
+<TD>12/27/26</TD>
+<TD>done</TD>
+<TD>in live bitmap export, geometry may scale incorrectly at non-unity zoom</TD>
+<TD>2.0.22.000</TD>
+<TD>&nbsp;</TD>
+</TR>
+<TR VALIGN=TOP>
+<TH>137</TH>
+<TD>12/08/26</TD>
+<TD>12/27/26</TD>
+<TD>done</TD>
+<TD>bitmap export creates PNG from premultiplied alpha, but PNG expects straight alpha</TD>
+<TD>2.0.22.000</TD>
+<TD>&nbsp;</TD>
+</TR>
+<TR VALIGN=TOP>
+<TH>138</TH>
+<TD>12/08/26</TD>
+<TD>12/27/26</TD>
+<TD>done</TD>
+<TD>OnDraw ring copy should use memmove, not memcpy; luckily non-online memcpy checks for buffer overlap</TD>
+<TD>2.0.22.000</TD>
 <TD>&nbsp;</TD>
 </TR>
 <TR VALIGN=TOP>
@@ -1231,7 +1260,4 @@
 <TD>&nbsp;</TD>
 <TD>&nbsp;</TD>
 </TR>
-</TABLE><!--  content stops HERE  -->
-</div>
-</body>
-</html>
+</TABLE></BODY>

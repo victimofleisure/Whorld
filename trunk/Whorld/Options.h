@@ -13,6 +13,7 @@
 		03		26feb25	add MIDI input
         04      09mar25	add export scale to fit
 		05      11mar25	add legacy snapshot sizes
+		06		27dec26	add preserve transparency
 		
 */
 
@@ -57,7 +58,7 @@ public:
 // Attributes
 	CSize	GetExportImageSize() const;
 	UINT	GetExportFlags() const;
-	static UINT	GetExportFlags(bool bUseViewSize, int nScaleToFit);
+	static UINT	GetExportFlags(bool bUseViewSize, int nScaleToFit, bool bKeepAlpha);
 	void	SetDefaultExportImageFolder();
 	CSize	GetLegacySnapshotSize() const;
 
@@ -90,7 +91,7 @@ inline CSize COptions::GetExportImageSize() const
 
 inline UINT COptions::GetExportFlags() const
 {
-	return GetExportFlags(m_Export_bUseViewSize, m_Export_nScaleToFit);
+	return GetExportFlags(m_Export_bUseViewSize, m_Export_nScaleToFit, m_Export_bKeepAlpha);
 }
 
 inline CSize COptions::GetLegacySnapshotSize() const
